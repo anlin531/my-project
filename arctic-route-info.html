@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>北极航道数字孪生监测</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sea: {
+              light: '#E0F7FA', // 浅海蓝背景
+              mid: '#4DD0E1',   // 中蓝强调
+              deep: '#00838F',  // 深海蓝文字
+              glow: '#80DEEA',  // 发光边框
+            }
+          },
+          fontFamily: {
+            sans: ['Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 0 0 4px rgba(0, 131, 143, 0.3);
+      }
+      .border-glow {
+        box-shadow: 0 0 10px rgba(128, 222, 234, 0.8);
+      }
+      .glass {
+        backdrop-filter: blur(10px);
+        background: rgba(255, 255, 255, 0.7);
+      }
+      .wave-animation {
+        animation: wave 15s linear infinite;
+      }
+      @keyframes wave {
+        0% { background-position: 0 0; }
+        100% { background-position: 1000px 0; }
+      }
+      .fade-in {
+        animation: fadeIn 0.8s ease-out forwards;
+      }
+      @keyframes fadeIn {
+        0% { opacity: 0; transform: scale(0.98); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-sea-light to-white overflow-x-hidden">
+  <!-- 背景波浪装饰 -->
+  <div class="fixed inset-0 -z-10 opacity-20">
+    <div class="absolute bottom-0 left-0 right-0 h-40 wave-animation" 
+         style="background-image: url('data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1440 320\'%3E%3Cpath fill=\'%234DD0E1\' fill-opacity=\'0.5\' d=\'M0,224L48,213.3C96,203,192,181,288,181.3C384,181,480,203,576,208C672,213,768,203,864,181.3C960,160,1056,128,1152,133.3C1248,139,1344,181,1392,202.7L1440,224L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z\'%3E%3C/path%3E%3C/svg%3E'); background-size: 1000px 100%;"></div>
+    <div class="absolute bottom-10 left-0 right-0 h-40 wave-animation" 
+         style="background-image: url('data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1440 320\'%3E%3Cpath fill=\'%2300838F\' fill-opacity=\'0.3\' d=\'M0,192L48,176C96,160,192,128,288,133.3C384,139,480,181,576,186.7C672,192,768,160,864,138.7C960,117,1056,107,1152,117.3C1248,128,1344,160,1392,176L1440,192L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z\'%3E%3C/path%3E%3C/svg%3E'); background-size: 1200px 100%; animation-delay: -5s;"></div>
+  </div>
+
+  <!-- 顶部标题 -->
+  <header class="py-6 px-4 text-center">
+    <h1 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-sea-deep text-shadow">
+      <i class="fa fa-ship mr-2 text-sea-mid"></i>北极航道数字孪生监测系统
+    </h1>
+    <p class="text-gray-600 mt-2">实时航点信息动态展示</p>
+  </header>
+
+  <!-- 主信息卡片 -->
+  <main class="container mx-auto px-4 py-8 flex justify-center">
+    <div class="w-full max-w-md glass rounded-2xl p-8 border-2 border-sea-glow border-glow fade-in relative overflow-hidden">
+      <!-- 装饰元素 -->
+      <div class="absolute -top-10 -right-10 w-20 h-20 bg-sea-mid/20 rounded-full"></div>
+      <div class="absolute -bottom-8 -left-8 w-16 h-16 bg-sea-deep/10 rounded-full"></div>
+
+      <!-- 航点信息容器 -->
+      <div id="waypoint-info" class="space-y-6 relative z-10">
+        <!-- 信息将通过JS动态插入 -->
+      </div>
+
+      <!-- 状态指示器 -->
+      <div class="mt-8 flex items-center justify-center space-x-2">
+        <div class="w-3 h-3 bg-sea-mid rounded-full animate-pulse"></div>
+        <p class="text-sm text-sea-deep/80">数据同步中...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- 底部信息 -->
+  <footer class="mt-auto py-4 text-center text-sm text-gray-500">
+    <p>基于永盛轮航线数据 | 刷新间隔：动态调整</p>
+  </footer>
+
+  <script>
+    // 航点数据（严格保留您需要的信息结构）
+    const waypoints = [
+      {
+        name: "太仓港",
+        lng: "121.1°E",
+        lon: "31.6°N",
+        time: "2024-08-15 08:00",
+        speed: "12节",
+        environment: "晴，能见度良好，东海海域"
+      },
+      {
+        name: "白令海峡",
+        lng: "168.9°W",
+        lon: "65.7°N",
+        time: "2024-08-27 03:30",
+        speed: "10节",
+        environment: "零星浮冰，进入北极圈"
+      },
+      {
+        name: "楚科奇海",
+        lng: "169.0°W",
+        lon: "69.5°N",
+        time: "2024-08-28 12:00",
+        speed: "8节",
+        environment: "浮冰密度3-4成，碎冰为主"
+      },
+      {
+        name: "拉普捷夫海",
+        lng: "125.6°E",
+        lon: "76.3°N",
+        time: "2024-09-02 15:00",
+        speed: "6节",
+        environment: "浮冰密度6-7成，冰厚0.8-1.5米"
+      },
+      {
+        name: "挪威北角",
+        lng: "25.7°E",
+        lon: "71.2°N",
+        time: "2024-09-05 09:00",
+        speed: "12节",
+        environment: "巴伦支海，海面开阔"
+      }
+    ];
+
+    // 自定义显示时间间隔（毫秒）：第一个5秒，第二个3秒，后续按需求调整
+    const intervals = [5000, 3000, 4000, 3000, 6000];
+
+    let currentIndex = 0;
+
+    // 渲染航点信息（严格按您需要的格式展示）
+    function renderWaypoint(index) {
+      const point = waypoints[index];
+      const infoContainer = document.getElementById('waypoint-info');
+      // 先清空并添加淡出效果，再添加新内容
+      infoContainer.style.opacity = "0";
+      setTimeout(() => {
+        infoContainer.innerHTML = `
+          <!-- 航点名称 -->
+          <div class="border-b border-sea-glow/50 pb-3">
+            <h2 class="text-2xl font-bold text-sea-deep">${point.name}</h2>
+            <p class="text-xs text-sea-mid/80">关键航点 ${index + 1}/${waypoints.length}</p>
+          </div>
+
+          <!-- 详细信息 -->
+          <div class="space-y-4">
+            <div class="flex justify-between">
+              <span class="text-gray-600">经度 lng:</span>
+              <span class="font-semibold text-sea-deep">${point.lng}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">纬度 lon:</span>
+              <span class="font-semibold text-sea-deep">${point.lon}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">时间:</span>
+              <span class="font-semibold text-sea-deep">${point.time}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">航速:</span>
+              <span class="font-semibold text-sea-deep">${point.speed}</span>
+            </div>
+            <div class="flex justify-between items-start">
+              <span class="text-gray-600">环境因素:</span>
+              <span class="font-semibold text-sea-deep text-right max-w-[60%]">${point.environment}</span>
+            </div>
+          </div>
+
+          <!-- 装饰图标 -->
+          <div class="flex justify-center mt-2">
+            <i class="fa fa-compass text-2xl text-sea-mid/70"></i>
+          </div>
+        `;
+        // 淡入效果
+        infoContainer.style.opacity = "1";
+        infoContainer.style.transition = "opacity 0.5s ease";
+      }, 300);
+    }
+
+    // 切换航点逻辑
+    function switchWaypoint() {
+      renderWaypoint(currentIndex);
+      // 计算下一个索引和对应的间隔
+      const nextIndex = (currentIndex + 1) % waypoints.length;
+      setTimeout(switchWaypoint, intervals[nextIndex]);
+      currentIndex = nextIndex;
+    }
+
+    // 初始化
+    window.onload = () => {
+      switchWaypoint();
+    };
+  </script>
+</body>
+</html>
